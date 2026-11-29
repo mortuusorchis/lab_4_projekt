@@ -153,12 +153,6 @@ void simulateDay() {
 	int NewInfected = static_cast<int>(floor(InfectedAtStart *  infectionRate));
 	int NewRecovered = static_cast<int>(floor(InfectedAtStart * recoveryRate));
 
-	////////////////////
-	if (infected > 0 && NewRecovered == 0) { 
-		                                    
-		NewRecovered = 1;     
-	}
-	//////////////////// // kod zapisany pomiedzy ////... i ////... nie jest konieczny do prawidłowego działania programu
 	if (NewInfected > susceptible) {
 		NewInfected = susceptible;
 	}
