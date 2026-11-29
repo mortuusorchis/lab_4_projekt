@@ -6,17 +6,27 @@ void showPopulation(int day, int susceptible, int infected, int recovered); // p
 void simulateDay(); // prototyp funkcji simulateDay
 bool checkPopulation(int susceptible, int infected, int recovered); // prototyp funkcji checkPopulation
 void showHistory();
+void deleteHistoryRecord();
 
-int populationHistory[101][3]; // dni od 0 - 100; 3 rodzaje ludzi: podatni, chorzy, zdrowi
-int dailyNewInfections[100] = {};
-int dailyRecoveries[100] = {};
+const int GROUPS = 3;
+const int MAX_HISTORY_RECORDS = 100;
 
+int populationHistory[MAX_HISTORY_RECORDS + 1][GROUPS] = {};
+int dailyNewInfections[MAX_HISTORY_RECORDS] = {};
+int dailyRecoveries[MAX_HISTORY_RECORDS] = {};
+
+int populationBeforeHistory[MAX_HISTORY_RECORDS][GROUPS] = {};
+int historyDay[MAX_HISTORY_RECORDS] = {};
+double infectionRateHistory[MAX_HISTORY_RECORDS] = {};
+double recoveryRateHistory[MAX_HISTORY_RECORDS] = {};
 
 // zmienne globalne stanu populacji
 int susceptible = 80;
 int infected = 10;
 int recovered = 10;
+
 int day = 0;
+int historyCount = 0; 
 
 // parametry modelu
 double infectionRate = 0.20; 
@@ -24,7 +34,7 @@ double recoveryRate = 0.10;
 
 	
 int main() {
-
+	// stan początkowy epidemii
 	populationHistory[0][0] = susceptible;
 	populationHistory[0][1] = infected;
 	populationHistory[0][2] = recovered;
@@ -40,32 +50,45 @@ int main() {
 		cout << "=== Epidemic Simulator ===" << endl;
 		cout << "1. Simulate next day " << endl;
 		cout << "2. Change model parameters " << endl;
-		cout << "3. Exit " << endl;
-		cout << "4. Show simulation history " << endl;
+		cout << "3. Show simulation history " << endl;
+		cout << "4. Delete a history record " << endl;
+		cout << "5. Modify a history record " << endl;
+		cout << "6. Randomly simulate days " << endl;
+		cout << "-1. Exit " << endl;
 		cout << "Your choice: ";
 		cin >> choice;
 		cout << endl;
 
 		switch (choice) {
-		case 1: { 
+		case 1: {
 
-			if (day < 100) {
+			simulateDay();
 
-				simulateDay();
-
-				if (!checkPopulation(susceptible, infected, recovered)) {
-					running = false;
-				}
-				else {
-					populationHistory[day][0] = susceptible;
-					populationHistory[day][1] = infected;
-					populationHistory[day][2] = recovered;
-				}
+			if (!checkPopulation(susceptible, infected, recovered)) {
+				running = false;
 			}
+
 			else {
-				cout << "You have reached the maximum number of days" << endl;
-			
-			}	
+
+				if (historyCount < MAX_HISTORY_RECORDS) {
+
+
+				populationHistory[historyCount + 1][0] = susceptible;
+				populationHistory[historyCount + 1][1] = infected;
+				populationHistory[historyCount + 1][2] = recovered;
+
+				historyDay[historyCount] = day;
+
+				infectionRateHistory[historyCount] = infectionRate;
+				recoveryRateHistory[historyCount] = recoveryRate;
+
+				historyCount++;
+			}
+			   else {
+			   cout << "WARNING: History is full. " << endl;
+			   }
+		       }
+		
 		break;
 		}
 		case 2: { // zmiana parametrów modelu
@@ -88,18 +111,21 @@ int main() {
 			break;
 		}
 
-		case 3: { // kontrolowane zakończenie programu
+
+		case 3: {
+			showHistory();
+		break;
+		}
+		case 4: {
+			deleteHistoryRecord();
+		}
+
+		case -1: { // kontrolowane zakończenie programu
 			cout << "Exiting simutator. Bye :)" << endl;
 
 			running = false;
 			break;
 		}
-
-		case 4: {
-			showHistory();
-		break;
-		}
-
 		default: {
 			cout << "Error: invalid command. please try again." << endl;
 			break;
@@ -162,12 +188,22 @@ bool checkPopulation(int susceptible, int infected, int recovered) {
 } 
 
 void showHistory() {
-	for (int i = 0; i <= day; i++) {
+	int filterChoice;
+
+	cout << "=== History filter ===" << endl;
+	cout << "1. Days with new infections" << endl;
+	cout << "2. Days with recoveries" << endl;
+	cout << "3. Days without any changes" << endl;
+	cout << "4. Show all history" << endl;
+	cout << "Your choice: ";
+	cin >> filterChoice;
+	for (int i = 0; i <= historyCount; i++) {
 		
 		cout << "Day " << i << endl;
 		cout << "Susceptible: " << populationHistory[i][0] << endl;
 		cout << "Infected: " << populationHistory[i][1] << endl;
 		cout << "Recovered: " << populationHistory[i][2] << endl;
+	
 
 		if (i == 0) {
 			cout << "New infections: - " << endl;
@@ -179,4 +215,8 @@ void showHistory() {
 		}
 		cout << endl;
 	}
+}
+
+void deleteHistoryRecord() {
+
 }
