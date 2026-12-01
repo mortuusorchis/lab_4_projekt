@@ -7,6 +7,7 @@ void simulateDay(); // prototyp funkcji simulateDay
 bool checkPopulation(int susceptible, int infected, int recovered); // prototyp funkcji checkPopulation
 void showHistory();
 void deleteHistoryRecord();
+void modifyHistoryRecord();
 
 const int GROUPS = 3;
 const int MAX_HISTORY_RECORDS = 100;
@@ -62,6 +63,12 @@ int main() {
 		switch (choice) {
 		case 1: {
 
+			if (historyCount < MAX_HISTORY_RECORDS) {
+
+				populationBeforeHistory[historyCount][0] = susceptible;
+				populationBeforeHistory[historyCount][1] = infected;
+				populationBeforeHistory[historyCount][2] = recovered;
+			}
 			simulateDay();
 
 			if (!checkPopulation(susceptible, infected, recovered)) {
@@ -111,13 +118,17 @@ int main() {
 			break;
 		}
 
-
 		case 3: {
 			showHistory();
-		break;
+		    break;
 		}
 		case 4: {
 			deleteHistoryRecord();
+			break;
+		}
+		case 5: {
+			modifyHistoryRecord();
+			break;
 		}
 
 		case -1: { // kontrolowane zakończenie programu
@@ -184,7 +195,13 @@ void showRecord(int i);
 
 void showRecord(int i) {
 	
-	cout << "Day " << i << endl;
+	if (i > 0) {
+		cout << "No. " << i << endl;
+		cout << "Day " << i << endl;
+	}
+	else {
+		cout << "Day: 0" << endl;
+	}
 	cout << "Susceptible: " << populationHistory[i][0] << endl;
 	cout << "Infected: " << populationHistory[i][1] << endl;
 	cout << "Recovered: " << populationHistory[i][2] << endl;
@@ -205,9 +222,13 @@ void showHistory() {
 	switch (filterChoice) {
 	case 1: {
 
+		bool found = false;
+
 		for (int i = 1; i <= historyCount; i++) {
 
 			if (dailyNewInfections[i - 1] > 0) {
+
+				found = true;
 
 				showRecord(i);
 
@@ -216,13 +237,21 @@ void showHistory() {
 				cout << endl;
 			}
 		}
+
+		if (!found) {
+			cout << "No data for the selected filter. " << endl;
+		}
 		break;
 	}
 	case 2: {
 
+		bool found = false;
+
 		for (int i = 1; i <= historyCount; i++) {
 
 			if (dailyRecoveries[i - 1] > 0) {
+
+				found = true;
 
 				showRecord(i);
 
@@ -231,18 +260,28 @@ void showHistory() {
 				cout << endl;
 			}
 		}
+		if (!found) {
+			cout << "No data for the selected filter. " << endl;
+		}
 		break;
 	}
 	case 3: {
+
+		bool found = false;
 
 		for (int i = 1; i <= historyCount; i++) {
 
 			if (dailyNewInfections[i - 1] == 0 && dailyRecoveries[i - 1] == 0) {
 
+				found = true;
+
 				showRecord(i);
 
 				cout << endl;
 			}
+		}
+		if (!found) {
+			cout << "No data for the selected filter. " << endl;
 		}
 		break;
 	}
@@ -255,21 +294,25 @@ void showHistory() {
 			if (i == 0) {
 				cout << "New infections: - " << endl;
 				cout << "New recoveries: - " << endl;
+				cout << "Infection rate: - " << endl;
+				cout << "Recovery rate: - " << endl;
 			}
 			else {
 				cout << "New infections: " << dailyNewInfections[i - 1] << endl;
 				cout << "New recoveries: " << dailyRecoveries[i - 1] << endl;
+				cout << "Infection rate: " << infectionRateHistory[i - 1] << endl;
+				cout << "Recovery rate: " << recoveryRateHistory[i - 1] << endl;
 			}
 			cout << endl;
 		}
 		break;
-
+	}
 	default: {
 		cout << "Invaild filter choice! " << endl;
 		break;
 	}
 	}
-	}
+	
 
 }
 
@@ -278,20 +321,81 @@ void deleteHistoryRecord() {
 
 	showHistory();
 
+	if (historyCount == 0) {
+		cout << "There are no records to delate. " << endl;
+		return;
+	}
 	cout << "Enter record number to delate: ";
 
 	do {
 		cin >> record;
-		if (record < 0 || record > historyCount) {
+		if (record <= 0 || record > historyCount) {
 			cout << "Invalid record number. " << endl;
 			cout << "Try again. " << endl;
 			
 		}
-	} while (record < 0 || record > historyCount);
+	} while (record <= 0 || record > historyCount);
 
 	for (int i = record; i < historyCount; i++) {
 		
-		popultionHistory[i][0] 
+		populationHistory[i][0] = populationHistory[i + 1][0];
+		populationHistory[i][1] = populationHistory[i + 1][1];
+		populationHistory[i][2] = populationHistory[i + 1][2];
+
+		dailyNewInfections[i] = dailyNewInfections[i + 1];
+		dailyRecoveries[i] = dailyRecoveries[i + 1];
+
+		historyDay[i] = historyDay[i + 1];
+
+		infectionRateHistory[i] = infectionRateHistory[i + 1];
+		recoveryRateHistory[i] = recoveryRateHistory[i + 1];
+
+		populationBeforeHistory[i][0] = populationBeforeHistory[i + 1][0];
+		populationBeforeHistory[i][1] = populationBeforeHistory[i + 1][1];
+		populationBeforeHistory[i][2] = populationBeforeHistory[i + 1][2];
 	}
+	historyCount--;
+	cout << "Record deleted successfully. " << endl;
 	 
+}
+
+void modifyHistoryRecord() {
+
+	int record;
+
+	if (historyCount == 0) {
+		cout << "There are no records to modify. " << endl;
+		return;
+	}
+	showHistory();
+
+	cout << "Enter record number to modify: ";
+
+	do {
+		cin >> record;
+
+		if (record <= 0 || record > historyCount) {
+			cout << "Invalid record number. " << endl;
+		}
+	} while (record <= 0 || record > historyCount);
+
+	double newInfectionRate;
+	double newRecoveryRate;
+	
+	do{
+	cout << "Enter new infection rate: ";
+	cin >> newInfectionRate;
+
+	cout << "Enter new recovery rate: ";
+	cin >> newRecoveryRate;
+
+	if (newInfectionRate < 0.0 || newInfectionRate > 1.0 || newRecoveryRate < 0.0 || newRecoveryRate > 1.0) {
+    cout << "Invalid rates. Try again. " << endl;
+	}
+		
+	} while (newInfectionRate < 0.0 || newInfectionRate > 1.0 || newRecoveryRate < 0.0 || newRecoveryRate > 1.0);
+
+	int oldSusceptible = populationBeforeHistory[record - 1][0];
+	int oldInfected = populationBeforeHistory[record - 1][1];
+	int oldRecovered = populationBeforeHistory[record - 1][2];
 }
