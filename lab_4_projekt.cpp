@@ -1,5 +1,6 @@
 ﻿#include <iostream>
 #include <cmath>
+#include <cstdlib>
 using namespace std;
 
 void showPopulation(int day, int susceptible, int infected, int recovered); // prototyp funkcji showPopulation
@@ -8,6 +9,7 @@ bool checkPopulation(int susceptible, int infected, int recovered); // prototyp 
 void showHistory();
 void deleteHistoryRecord();
 void modifyHistoryRecord();
+void randomlySimulateDays();
 
 const int GROUPS = 3;
 const int MAX_HISTORY_RECORDS = 100;
@@ -35,6 +37,8 @@ double recoveryRate = 0.10;
 
 	
 int main() {
+
+	srand(NULL(time));
 	// stan początkowy epidemii
 	populationHistory[0][0] = susceptible;
 	populationHistory[0][1] = infected;
@@ -130,6 +134,10 @@ int main() {
 			modifyHistoryRecord();
 			break;
 		}
+		case 6: {
+			randomlySimulateDays();
+			break;
+		}
 
 		case -1: { // kontrolowane zakończenie programu
 			cout << "Exiting simutator. Bye :)" << endl;
@@ -197,7 +205,7 @@ void showRecord(int i) {
 	
 	if (i > 0) {
 		cout << "No. " << i << endl;
-		cout << "Day " << i << endl;
+		cout << "Day: " << historyDay[i - 1] << endl;
 	}
 	else {
 		cout << "Day: 0" << endl;
@@ -312,8 +320,6 @@ void showHistory() {
 		break;
 	}
 	}
-	
-
 }
 
 void deleteHistoryRecord() {
@@ -398,4 +404,104 @@ void modifyHistoryRecord() {
 	int oldSusceptible = populationBeforeHistory[record - 1][0];
 	int oldInfected = populationBeforeHistory[record - 1][1];
 	int oldRecovered = populationBeforeHistory[record - 1][2];
+
+	int newInfected = static_cast<int>(floor(oldInfected * newInfectionRate));
+	int newRecovered = static_cast<int>(floor(oldInfected * newRecoveryRate));
+
+	if (newInfected > oldSusceptible) {
+		newInfected = oldSusceptible;
+	}
+	if (newRecovered > oldInfected) {
+		newRecovered = oldInfected;
+	}
+
+	int newSusceptible = oldSusceptible - newInfected;
+	int newCurrentInfected = oldInfected + newInfected - newRecovered;
+	int newCurrentRecovered = oldRecovered + newRecovered;
+
+	populationHistory[record][0] = newSusceptible;
+	populationHistory[record][1] = newCurrentInfected;
+	populationHistory[record][2] = newCurrentRecovered;
+
+	dailyNewInfections[record - 1] = newInfected;
+	dailyRecoveries[record - 1] = newRecovered;
+
+	infectionRateHistory[record - 1] = newInfectionRate;
+	recoveryRateHistory[record - 1] = newRecoveryRate;
+
+	cout << "Record modified successfully." << endl;
+}
+void randomlySimulateDays() {
+	int daysToGenerate;
+
+	double oldInfectionRate = infectionRate;
+	double oldRecoveryRate = recoveryRate;
+
+	do {
+		cout << "How many random days do you want to stimulate? ";
+		cin >> daysToGenerate;
+
+		if (daysToGenerate <= 0) {
+			cout << "Enter a positive number." << endl;
+		}
+	} while (daysToGenerate <= 0);
+
+	int freeSlots = MAX_HISTORY_RECORDS - historyCount;
+
+	if (freeSlots == 0) {
+		cout << "History is full. " << endl;
+		return;
+	}
+
+	if (daysToGenerate > freeSlots) {
+		char answer;
+		cout << "There is not enough space in history. " << endl;
+		cout << "Generate only the available number of days (y/n): ";
+		cin >> answer;
+
+		if (answer == 'n') {
+			return;
+		}
+		if (answer == 'y') {
+			daysToGenerate = freeSlots;
+		}
+		else {
+			cout << "Invalid choice. " << endl;
+			return;
+		}
+	}
+
+	for (int i = 0; i < daysToGenerate; i++) {
+		int randomPercentInfection = rand() % 101; // rand() % 101 ogranicza wynik do wartości 0 - 100
+		int randomPercentRecovery = rand() % 101;
+
+		infectionRate = static_cast<double>(randomPercentInfection) / 100.0; // zamienia procentu na współczynnik
+		recoveryRate = static_cast<double>(randomPercentRecovery) / 100.0;
+
+		// zapis stanu populacji przed wykonaniem kolejnego dnia symulacji
+		// zapis ten będzie potrzeby do modyfikacji rekordu historii
+		populationBeforeHistory[historyCount][0] = susceptible;
+		populationBeforeHistory[historyCount][1] = infected;
+		populationBeforeHistory[historyCount][2] = recovered;
+
+		simulateDay();
+
+		if (!checkPopulation(susceptible, infected, recovered)) {
+			return;
+		}
+		// zapis nowego stanu populacji po wykonaniu symulacji danego dnia do historii
+		populationHistory[historyCount + 1][0] = susceptible;
+		populationHistory[historyCount + 1][1] = infected;
+		populationHistory[historyCount + 1][2] = recovered;
+
+		historyDay[historyCount] = day;
+
+		infectionRateHistory[historyCount] = infectionRate;
+		recoveryRateHistory[historyCount] = recoveryRate;
+
+		historyCount++;
+	}
+
+	infectionRate = oldInfectionRate;
+	recoveryRate = oldRecoveryRate;
 }
