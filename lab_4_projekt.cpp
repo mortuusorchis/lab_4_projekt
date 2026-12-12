@@ -1,15 +1,23 @@
 ﻿#include <iostream>
 #include <cmath>
+#include <ctime>
 #include <cstdlib>
+#include <string>
 using namespace std;
 
-void showPopulation(int day, int susceptible, int infected, int recovered); // prototyp funkcji showPopulation
-void simulateDay(); // prototyp funkcji simulateDay
-bool checkPopulation(int susceptible, int infected, int recovered); // prototyp funkcji checkPopulation
+void showPopulation(int day, int susceptible, int infected, int recovered); 
+void simulateDay(); 
+bool checkPopulation(int susceptible, int infected, int recovered); 
 void showHistory();
 void deleteHistoryRecord();
+void showRecord(int i); 
 void modifyHistoryRecord();
 void randomlySimulateDays();
+
+bool convertToInteger(const string& text, int& result);
+bool convertToDouble(const string& text, double& result);
+int readInteger(const string& prompt);
+double readDouble(const string& prompt);
 
 const int GROUPS = 3;
 const int MAX_HISTORY_RECORDS = 100;
@@ -60,8 +68,8 @@ int main() {
 		cout << "5. Modify a history record " << endl;
 		cout << "6. Randomly simulate days " << endl;
 		cout << "-1. Exit " << endl;
-		cout << "Your choice: ";
-		cin >> choice;
+		
+		choice = readInteger("Your choice: ");
 		cout << endl;
 
 		switch (choice) {
@@ -104,12 +112,10 @@ int main() {
 		}
 		case 2: { // zmiana parametrów modelu
 			double NewInfectionRate, NewRecoveryRate;
-			cout << "Change the infection rate, choose from the rage from 0.00 to 1.00:  ";
-			cin >> NewInfectionRate;
 
-			cout << "Change the recovery rate, chose from the rage from 0.00 to 1.00: ";
-			cin >> NewRecoveryRate;
-
+			NewInfectionRate = readDouble("Change the infection rate, choose from the rage from 0.00 to 1.00: ");
+			NewRecoveryRate = readDouble("Change the recovery rate, chose from the rage from 0.00 to 1.00: ");
+			
 			if (NewInfectionRate >= 0.00 && NewInfectionRate <= 1.00 && NewRecoveryRate >= 0.00 && NewRecoveryRate <= 1.00) {
 				infectionRate = NewInfectionRate;
 				recoveryRate = NewRecoveryRate;
@@ -199,8 +205,6 @@ bool checkPopulation(int susceptible, int infected, int recovered) {
 		return false;
 	}
 } 
-void showRecord(int i); 
-
 void showRecord(int i) {
 	
 	if (i > 0) {
@@ -214,18 +218,16 @@ void showRecord(int i) {
 	cout << "Infected: " << populationHistory[i][1] << endl;
 	cout << "Recovered: " << populationHistory[i][2] << endl;
 }
-
 void showHistory() {
 	int filterChoice;
-
 
 	cout << "=== History filter ===" << endl;
 	cout << "1. Days with new infections" << endl;
 	cout << "2. Days with recoveries" << endl;
 	cout << "3. Days without any changes" << endl;
 	cout << "4. Show all history" << endl;
-	cout << "Your choice: ";
-	cin >> filterChoice;
+
+	filterChoice = readInteger("Your choice: ");
 
 	switch (filterChoice) {
 	case 1: {
@@ -334,12 +336,13 @@ void deleteHistoryRecord() {
 	cout << "Enter record number to delate: ";
 
 	do {
-		cin >> record;
+		record = readInteger("Enter record number to delate: ");
+
 		if (record <= 0 || record > historyCount) {
-			cout << "Invalid record number. " << endl;
-			cout << "Try again. " << endl;
+			cout << "Invalid record number. Try again. " << endl;
 			
 		}
+
 	} while (record <= 0 || record > historyCount);
 
 	for (int i = record; i < historyCount; i++) {
@@ -348,17 +351,17 @@ void deleteHistoryRecord() {
 		populationHistory[i][1] = populationHistory[i + 1][1];
 		populationHistory[i][2] = populationHistory[i + 1][2];
 
-		dailyNewInfections[i] = dailyNewInfections[i + 1];
-		dailyRecoveries[i] = dailyRecoveries[i + 1];
+		dailyNewInfections[i - 1] = dailyNewInfections[i];
+		dailyRecoveries[i - 1] = dailyRecoveries[i];
 
-		historyDay[i] = historyDay[i + 1];
+		historyDay[i - 1] = historyDay[i + 1];
 
-		infectionRateHistory[i] = infectionRateHistory[i + 1];
-		recoveryRateHistory[i] = recoveryRateHistory[i + 1];
+		infectionRateHistory[i - 1] = infectionRateHistory[i];
+		recoveryRateHistory[i - 1] = recoveryRateHistory[i];
 
-		populationBeforeHistory[i][0] = populationBeforeHistory[i + 1][0];
-		populationBeforeHistory[i][1] = populationBeforeHistory[i + 1][1];
-		populationBeforeHistory[i][2] = populationBeforeHistory[i + 1][2];
+		populationBeforeHistory[i - 1][0] = populationBeforeHistory[i][0];
+		populationBeforeHistory[i - 2][1] = populationBeforeHistory[i][1];
+		populationBeforeHistory[i - 3][2] = populationBeforeHistory[i][2];
 	}
 	historyCount--;
 	cout << "Record deleted successfully. " << endl;
@@ -504,4 +507,75 @@ void randomlySimulateDays() {
 
 	infectionRate = oldInfectionRate;
 	recoveryRate = oldRecoveryRate;
+
+	bool convertToInteger(const string& text, int& result) {
+
+		try {
+			size_t pos = 0;
+
+			int value = stoi(text, &pos);
+
+			if (pos != text.length()) {
+				return false;
+
+			}
+			result = value;
+			return true;
+		}
+		catch (...) {
+			return false;
+		}
+	}
+
+	bool convertToDouble(const string&, text, double& result) {
+
+		try {
+			size_t pos = 0;
+
+			double value = stod(text, &pos);
+
+			if (pos!= text.length()) {
+				return false;
+			}
+
+			if (!isfinite(value)) {
+				return false;
+			}
+
+			result = value;
+			return true;
+		}
+	}
+	int readInteger(const string& prompt) {
+
+		string text;
+		int result;
+
+		while (true) {
+
+			cout << prompt;
+			getline(cin, text);
+
+			if (convertToInteger(text, result)) {
+				return result;
+			}
+			cout << "This is not a valid number. Please try again." << endl;
+		}
+	}
+	double readDouble(const string& prompt) {
+
+		string text;
+		double result;
+
+		while (true) {
+
+			cout << prompt;
+			getline(cin, text);
+
+			if (convertToDouble(text, result)) {
+				return result;
+			}
+			cout << "Invalid number. Try again." << endl;
+		}
+	}
 }
