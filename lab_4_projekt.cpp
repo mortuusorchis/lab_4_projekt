@@ -46,7 +46,7 @@ double recoveryRate = 0.10;
 	
 int main() {
 
-	srand(NULL(time));
+	srand(static_cast<unsigned int>(time(0)));
 	// stan początkowy epidemii
 	populationHistory[0][0] = susceptible;
 	populationHistory[0][1] = infected;
@@ -354,14 +354,14 @@ void deleteHistoryRecord() {
 		dailyNewInfections[i - 1] = dailyNewInfections[i];
 		dailyRecoveries[i - 1] = dailyRecoveries[i];
 
-		historyDay[i - 1] = historyDay[i + 1];
+		historyDay[i - 1] = historyDay[i];
 
 		infectionRateHistory[i - 1] = infectionRateHistory[i];
 		recoveryRateHistory[i - 1] = recoveryRateHistory[i];
 
 		populationBeforeHistory[i - 1][0] = populationBeforeHistory[i][0];
-		populationBeforeHistory[i - 2][1] = populationBeforeHistory[i][1];
-		populationBeforeHistory[i - 3][2] = populationBeforeHistory[i][2];
+		populationBeforeHistory[i - 1][1] = populationBeforeHistory[i][1];
+		populationBeforeHistory[i - 1][2] = populationBeforeHistory[i][2];
 	}
 	historyCount--;
 	cout << "Record deleted successfully. " << endl;
@@ -378,13 +378,11 @@ void modifyHistoryRecord() {
 	}
 	showHistory();
 
-	cout << "Enter record number to modify: ";
-
 	do {
-		cin >> record;
+		record = readInteger("Enter record number to modify: ");
 
 		if (record <= 0 || record > historyCount) {
-			cout << "Invalid record number. " << endl;
+			cout << "Invalid record number. Try again. " << endl;
 		}
 	} while (record <= 0 || record > historyCount);
 
@@ -392,11 +390,8 @@ void modifyHistoryRecord() {
 	double newRecoveryRate;
 	
 	do{
-	cout << "Enter new infection rate: ";
-	cin >> newInfectionRate;
-
-	cout << "Enter new recovery rate: ";
-	cin >> newRecoveryRate;
+		newInfectionRate = readDouble("Enter new infection rate: ");
+		newRecoveryRate = readDouble("Enter new  recpvery rate: ");
 
 	if (newInfectionRate < 0.0 || newInfectionRate > 1.0 || newRecoveryRate < 0.0 || newRecoveryRate > 1.0) {
     cout << "Invalid rates. Try again. " << endl;
@@ -441,8 +436,7 @@ void randomlySimulateDays() {
 	double oldRecoveryRate = recoveryRate;
 
 	do {
-		cout << "How many random days do you want to stimulate? ";
-		cin >> daysToGenerate;
+		daysToGenerate = readInteger("How many random days do you want to stimulate? ");
 
 		if (daysToGenerate <= 0) {
 			cout << "Enter a positive number." << endl;
@@ -457,20 +451,26 @@ void randomlySimulateDays() {
 	}
 
 	if (daysToGenerate > freeSlots) {
-		char answer;
-		cout << "There is not enough space in history. " << endl;
-		cout << "Generate only the available number of days (y/n): ";
-		cin >> answer;
 
-		if (answer == 'n') {
+		string answer;
+
+		cout << "There is not enough space in history. " << endl;
+
+		do {
+			cout << "Generate only the available number of days (y/n): ";
+			getline(cin, answer);
+
+			if (answer != "y" && answer != "n") {
+				cout << "Invalid choice try again. " << endl;
+			}
+
+		} while (answer != "y" && answer != "n");
+
+		if (answer == "n") {
 			return;
 		}
-		if (answer == 'y') {
+		if (answer == "y") {
 			daysToGenerate = freeSlots;
-		}
-		else {
-			cout << "Invalid choice. " << endl;
-			return;
 		}
 	}
 
@@ -507,6 +507,7 @@ void randomlySimulateDays() {
 
 	infectionRate = oldInfectionRate;
 	recoveryRate = oldRecoveryRate;
+}
 
 	bool convertToInteger(const string& text, int& result) {
 
@@ -527,7 +528,7 @@ void randomlySimulateDays() {
 		}
 	}
 
-	bool convertToDouble(const string&, text, double& result) {
+	bool convertToDouble(const string& text, double& result) {
 
 		try {
 			size_t pos = 0;
@@ -541,8 +542,10 @@ void randomlySimulateDays() {
 			if (!isfinite(value)) {
 				return false;
 			}
-
 			result = value;
+			return true;
+		}
+		catch (...) {
 			return true;
 		}
 	}
@@ -578,4 +581,3 @@ void randomlySimulateDays() {
 			cout << "Invalid number. Try again." << endl;
 		}
 	}
-}
